@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>EcoSort AI</title>
+<title>SegreMate AI</title>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -127,7 +127,7 @@ details.E{background:var(--bg);border-color:var(--bd);color:var(--c)}.E summary 
 <body>
 <main id="app">
 <section id="home" class="fit">
-  <div class="row between"><div class="row"><img class="logo" src="assets/icon.svg" alt="EcoSort AI app icon"><div><h1>EcoSort AI</h1><small>Smart Waste Classifier</small></div></div><span class="pill">SDG 12</span></div>
+  <div class="row between"><div class="row"><img class="logo" src="assets/icon.svg" alt="SegreMate AI app icon"><div><h1>SegreMate AI</h1><small>Smart Waste Classifier</small></div></div><span class="pill">SDG 12</span></div>
   <div class="impact"><p class="lbl">Estimated value of saved recyclables</p><b id="value"></b><div class="stat"><span id="pts"></span><span id="count"></span></div>
   <div class="tiles"><div><i style="background:#3b82f6"></i><strong id="nR">0</strong><small>Recyclable</small></div><div><i style="background:#10b981"></i><strong id="nB">0</strong><small>Bio</small></div><div><i style="background:#111827"></i><strong id="nS">0</strong><small>Residual</small></div><div><i style="background:#7c3aed"></i><strong id="nE">0</strong><small>E-Waste</small></div></div></div>
   <div class="acts"><button class="btn dark" onclick="newScan()">Scan Waste Now</button>
@@ -166,29 +166,78 @@ details.E{background:var(--bg);border-color:var(--bd);color:var(--c)}.E summary 
 <div id="toast" role="status" hidden></div>
 <input type="file" id="file" accept="image/*" hidden>
 
+
+<script>
+const cdn = 'https://' + 'cdn.' + 'jsdelivr.' + 'net/npm/';
+[
+  '@tensorflow/tfjs@1.7.4/dist/tf.min.js',
+  '@teachablemachine/image@0.8/dist/teachablemachine-image.min.js'
+].forEach(p => document.write('<script src="' + cdn + p + '"><\/script>'));
+</script>
+
+
+
+
 <script>
 const $=id=>document.getElementById(id), file=$('file');
 const NAMES={R:'Recyclable',B:'Biodegradable',S:'Residual',E:'E-Waste'};
 const BINS={R:'BLUE BIN (Recyclables)',B:'GREEN BIN (Nabubulok)',S:'BLACK / GRAY BIN',E:'PURPLE BIN / E-WASTE DROP-OFF'};
 /* TODO(MODEL): set to true once the trained model is connected in classify(). It hides Demo mode and shows AI LIVE READY. */
-const MODEL_READY=false;
+const MODEL_READY=true;
+
+
 /* TODO(MODEL): every "conf" below is a HARD-CODED sample percentage used only by Demo mode. A real model returns its own confidence.
    price = estimated junk shop value in PHP per piece. Edit to match your local junk shop. */
-const ITEMS={
- pet:{name:'Plastic Bottle',cat:'R',price:0.40,conf:96,steps:['Ubusin ang laman ng bote.', 'Banlawan para walang amoy at peste.', 'Pisain para tipid sa space.', 'Ihulog sa Blue Recyclable bin.']},
- can:{name:'Soda Can',cat:'R',price:0.80,conf:98,steps:['Ubusin ang laman ng lata.', 'Banlawan ang natirang matamis.', 'Pisain nang maingat (ingat sa matalim).', 'Ihulog sa Blue Recyclable bin.']},
- box:{name:'Carton Box',cat:'R',price:1.50,conf:93,steps:['Alisin ang pagkain at tape.', 'Panatilihing tuyo.', 'I-flatten ang karton.', 'Ihulog sa Blue Recyclable bin.']},
- banana:{name:'Banana Peel',cat:'B',conf:94,steps:['Ihiwalay sa plastic na balot.', 'Patuluin ang sabaw o liquid.', 'Puwedeng gawing compost sa bakuran.', 'Ihulog sa Green bin.']},
- sachet:{name:'Foil Sachet',cat:'S',conf:91,steps:['Multi-layer plastic ito, hindi basta nare-recycle.', 'Panatilihing tuyo at naka-bag.', 'Optional: isiksik ang malinis na sachet sa ecobrick.', 'Ihulog sa Black bin.']},
- battery:{name:'Used Battery',cat:'E',conf:92,steps:['Huwag itapon sa regular na basurahan.','Takpan ng tape ang dulo (terminals) ng battery.','Ilagay sa hiwalay at tuyong lalagyan.','Dalhin sa e-waste collection point.']},
- charger:{name:'Charger / Cable',cat:'E',conf:90,steps:['Huwag ihalo sa ibang basura.','Ipunin ang sirang charger, cable, at gadget.','Burahin muna ang personal na data kung gadget.','Dalhin sa e-waste collection point.']},
- unsure:{name:'Unclear photo (test popup)',conf:54}
+const ITEMS = {
+  recyclable: {
+    name: 'Recyclable Waste',
+    cat: 'R',
+    price: 0.50,
+    steps: [
+      'Ubusin ang laman ng bote, lata, o lalagyan.',
+      'Banlawan at patuyuin para hindi mangamoy.',
+      'Pisain o i-flatten para tipid sa space.',
+      'Ihulog sa Blue Recyclable bin.'
+    ]
+  },
+  "biodegradabl...": {
+    name: 'Biodegradable Waste',
+    cat: 'B',
+    steps: [
+      'Ihiwalay sa plastic na balot o lalagyan.',
+      'Patuluin ang sobrang sabaw o liquid.',
+      'Puwedeng gawing compost sa bakuran.',
+      'Ihulog sa Green bin.'
+    ]
+  },
+  residual: {
+    name: 'Residual Waste',
+    cat: 'S',
+    steps: [
+      'Hindi ito basta nare-recycle o nabubulok.',
+      'Panatilihing tuyo at ilagay sa maayos na bag.',
+      'Optional: isiksik ang malinis na plastic sa ecobrick.',
+      'Ihulog sa Black bin.'
+    ]
+  },
+  hazardous: {
+    name: 'Hazardous / E-Waste',
+    cat: 'E',
+    steps: [
+      'Huwag itapon sa regular na basurahan.',
+      'Takpan ng tape ang dulo kung battery o sirang wire.',
+      'Ilagay sa hiwalay at tuyong lalagyan.',
+      'Dalhin sa e-waste o hazardous collection point.'
+    ]
+  }
 };
+
+
 for(const k in ITEMS)$('pick').add(new Option(ITEMS[k].name,k));
 $('aiState').textContent=MODEL_READY?'AI LIVE READY':'DEMO MODE';$('aiState').classList.toggle('warnpill',!MODEL_READY);$('demoRow').hidden=MODEL_READY;
 
-let list=[];try{list=JSON.parse(localStorage.getItem('ecosort'))||[]}catch(e){}
-const store=()=>{try{localStorage.setItem('ecosort',JSON.stringify(list));return true}catch(e){notify('Storage is full or blocked. This will not be kept after closing.');return false}};
+let list=[];try{list=JSON.parse(localStorage.getItem('segremate'))||[]}catch(e){}
+const store=()=>{try{localStorage.setItem('segremate',JSON.stringify(list));return true}catch(e){notify('Storage is full or blocked. This will not be kept after closing.');return false}};
 let current=null,filter='all',stream=null,facing='environment',lit=false,camRun=0,timer;
 const peso=n=>'₱'+n.toFixed(2);
 let prices={};try{prices=JSON.parse(localStorage.getItem('ecoprice'))||{}}catch(e){}
@@ -204,11 +253,25 @@ function setPrice(k,el){
 
 /* TODO(MODEL): DEMO ONLY. This ignores the photo: the item comes from the dropdown or at random, and conf is the hard-coded value in ITEMS.
    Replace the body with real inference and return {key, conf}: key = ITEMS entry name (unknown keys show the Uncertain popup), conf = 0 to 100. */
-async function classify(canvas){
- let k=$('pick').value;
- if(k==='random'){const a=['pet','can','box','banana','sachet','battery','charger'];k=a[Math.random()*a.length|0]}
- return {key:k,conf:ITEMS[k].conf};
+async function classify(canvas) {
+  if (!tmModel) throw new Error('Model not loaded');
+  const predictions = await tmModel.predict(canvas);
+  const best = predictions.reduce((a, b) => (a.probability > b.probability ? a : b));
+  return {
+    key: best.className,
+    conf: Math.round(best.probability * 100)
+  };
 }
+
+let tmModel = null;
+(async () => {
+  try {
+    tmModel = await tmImage.load('./model/model.json', './model/metadata.json');
+  } catch (e) {
+    notify('Failed to load AI model. Open via Live Server or HTTPS.');
+  }
+})();
+
 
 let view='home',barT;
 function show(v){
@@ -351,7 +414,7 @@ function exportCSV(){
  const rows=[['Item','Category','Confidence %','Quantity','Price per piece (PHP)','Estimated value (PHP)','Date'],...list.map(i=>[i.name,NAMES[i.cat],i.conf,i.qty,i.price.toFixed(2),(i.price*i.qty).toFixed(2),new Date(i.id).toLocaleString()])];
  const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([rows.map(r=>r.map(v=>`"${v}"`).join(',')).join('\n')],{type:'text/csv'}));
- a.download='ecosort-saved.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ a.download='segremate-saved.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 try{history.replaceState({v:'home'},'')}catch(e){}
 show('home');
