@@ -1,1 +1,1 @@
-{"tfjsVersion":"1.7.4","tmVersion":"2.4.19","packageVersion":"0.8.4-alpha2","packageName":"@teachablemachine/image","timeStamp":"2026-12-15T12:43:57.626Z","userMetadata":{},"modelName":"tm-my-image-model","labels":["biodegradabl...","hazardous","recyclable","residual"],"imageSize":224}
+{"tfjsVersion":"1.7.4","tmVersion":"2.4.19","packageVersion":"0.8.4-alpha2","packageName":"@teachablemachine/image","timeStamp":"2026-12-19T08:09:38.027Z","userMetadata":{},"modelName":"tm-my-image-model","labels":["biodegradable","e-waste","recyclable","residual","not_waste"],"imageSize":224}

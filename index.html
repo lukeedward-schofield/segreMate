@@ -81,7 +81,7 @@
         'Ihulog sa Blue Recyclable bin.'
       ]
     },
-    "biodegradabl...": {
+    biodegradable: {
       name: 'Biodegradable Waste',
       cat: 'B',
       steps: [
@@ -101,7 +101,7 @@
         'Ihulog sa Black bin.'
       ]
     },
-    hazardous: {
+    "e-waste": {
       name: 'Hazardous / E-Waste',
       cat: 'E',
       steps: [
@@ -244,7 +244,14 @@
     $('modal').innerHTML=`<div class="scanning"><img src="${canvas.toDataURL('image/jpeg',.7)}" alt=""></div><h1>Analyzing...</h1>`;
     $('overlay').hidden=false;await new Promise(f=>setTimeout(f,900));$('overlay').hidden=true;
     let r;try{r=await classify(canvas)}catch(e){return notify('The model failed to run. Reload and try again.')}
-    if(r.conf<70||!ITEMS[r.key])return ask('<div class="warn">!</div><h1>Uncertain Classification</h1>',`Confidence score is below 70% (${r.conf}%). Please retake photo in better lighting with a single waste item centered.`,'Retake Photo','dark',()=>go('scan'));
+    
+    if (r.key === 'not_waste') {
+      return ask('<div class="warn">!</div><h1>No Waste Item Found</h1>',
+        'This doesn\'t look like a waste item. Place one item in the frame and try again.',
+        'Retake Photo','dark',()=>go('scan'));
+    }
+
+    if(r.conf<85||!ITEMS[r.key])return ask('<div class="warn">!</div><h1>Uncertain Classification</h1>',`Confidence score is below 85% (${r.conf}%). Please retake photo in better lighting with a single waste item centered.`,'Retake Photo','dark',()=>go('scan'));
     const it=ITEMS[r.key];
     current={id:Date.now(),key:r.key,name:it.name,cat:it.cat,conf:r.conf,qty:1,price:it.price||0,img:canvas.toDataURL('image/jpeg',.7)};
     renderResult();go('result');
@@ -258,7 +265,7 @@
     <div class="photo"><img src="${c.img}" alt="Scanned item"><span>${c.conf}% Match</span></div>
     <div class="tag"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg><p>DETECTED ITEM: ${c.name.toUpperCase()}</p><b>${NAMES[c.cat].toUpperCase()}</b><p>Throw in: ${BINS[c.cat]}</p></div>
     </div>
-    ${c.cat==='R'?`<div class="card est"><div><small>Initial estimate • ${peso(c.price)} each</small><b id="total">${peso(c.price*c.qty)}</b></div><div class="row"><button class="step" id="minus" aria-label="Less" onclick="setQty(current.qty-1,1)" ${c.qty<2?'disabled':''}>−</button><input id="qty" aria-label="Quantity" type="number" min="1" max="9999" inputmode="numeric" value="${c.qty}" oninput="setQty(this.value)" onblur="this.value=current.qty"><button class="step" id="plus" aria-label="More" onclick="setQty(current.qty+1,1)">+</button></div></div>`:''}
+    ${c.cat==='R'?`<div class="card est"><div><small>Initial estimate • ${peso(c.price)} each</small><b id="total">${peso(c.price*c.qty)}</b></div><div class="row"><button class="step" id="minus" aria-label="Less" onclick="setQty(current.qty-1,1)" ${c.qty<2?'disabled':''}>−</button><input id="qty" aria-label="Quantity" type="number" min="1" max="99" inputmode="numeric" value="${c.qty}" oninput="setQty(this.value)" onblur="this.value=current.qty"><button class="step" id="plus" aria-label="More" onclick="setQty(current.qty+1,1)">+</button></div></div>`:''}
     <div class="card grow"><h2 style="margin-top:0">Paano itapon nang tama:</h2><ol>${it.steps.map(s=>`<li>${s}</li>`).join('')}</ol></div>
     <div class="row"><button class="btn dark" onclick="newScan()">Scan Next Item</button><button class="btn soft" onclick="go('saved')">Go to Saved Lists</button></div>`;
     paintSave();
@@ -267,9 +274,9 @@
   function paintSave(){const on=list.some(i=>i.id===current.id),b=$('saveBtn');b.textContent=on?'Saved ✓':'Save';b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)}
 
   function setQty(v,btn){
-    current.qty=Math.min(9999,Math.max(1,parseInt(v)||1));
+    current.qty=Math.min(99,Math.max(1,parseInt(v)||1));
     if(btn)$('qty').value=current.qty;
-    $('minus').disabled=current.qty<2;$('plus').disabled=current.qty>9998;
+    $('minus').disabled=current.qty<2;$('plus').disabled=current.qty>98;
     $('total').textContent=peso(current.price*current.qty);
     const s=list.find(i=>i.id===current.id);if(s){s.qty=current.qty;store()}
   }
